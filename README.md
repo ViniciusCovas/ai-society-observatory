@@ -26,3 +26,20 @@ GitHub Pages sirve `main` tal cual. Cada push actualiza el sitio.
 - `director.html`: el modo director anterior (pantalla continua en 2D), sin cambios.
 - `babel-i18n.js` → `LAB_REPO_PUBLIC`: poner en `true` cuando `ai-society-lab` sea público, para que la página enlace al motor y a los pre-registros.
 - Prueba local: `node serve.mjs` y abrir `http://localhost:4174/?lang=pt&tick=150`.
+
+### El mapa del estudio (17 dic 2026)
+
+La página ya no muestra una sola plaza: es un valle donde cada lugar es una parte de la investigación.
+
+| Lugar | Qué es | Datos |
+|---|---|---|
+| BABEL | sociedad observada, ocho familias | `data/babel.json` |
+| ESPEJO | gemela de control, dos familias | `data/espejo.json` |
+| Aldeas 139 y 149, «la palabra obliga» y «palabra sin efecto» | las cuatro sociedades del experimento de la etapa 1, pareadas por semilla | `data/e1f-*.json` |
+| Las ruinas | los trece intentos de v17 a v31 sin habla pública | `data/nulos.json` |
+| Los lotes | el experimento v3.0, aún sin correr | texto, sin datos |
+
+- Cada aldea se reproduce igual que BABEL. En las del experimento, el gráfico superpone el pozo de la aldea gemela (mismos habitantes, otra condición).
+- «Tu turno»: tres decisiones reales de BABEL que el visitante contesta y compara con lo que hicieron los modelos. La respuesta se queda en el navegador (`localStorage`); **no se recoge ningún dato**. Recoger respuestas para investigación exige antes una decisión del investigador sobre ética y consentimiento.
+- Parámetros para pruebas: `?place=map|babel|espejo|b139|c139|b149|c149|ruins|lots`, `?tick=N`, `?q=high|mid|low`, `?lang=es|pt|en`.
+- Las posiciones de los lugares están en `PLACES` y `SITES` de `babel.js`; añadir una sociedad es añadir una línea y su JSON.

@@ -1,0 +1,106 @@
+[
+ {
+  "arm": "v17",
+  "added": "Presion metabolica pura (hambre/energia/wealth)",
+  "n": "20",
+  "obs": "5114 acciones",
+  "result": "0.000% sociales",
+  "falsified": "Presion estructural es suficiente — falsado (es el Q2)"
+ },
+ {
+  "arm": "v18",
+  "added": "+ visibilidad metabolica + rol funcional",
+  "n": "20",
+  "obs": "T+4518",
+  "result": "Mortalidad 16/20 antes de poder evaluar H1-H4",
+  "falsified": "El lite puede priorizar eat proactivamente — falsado; confound metabolico"
+ },
+ {
+  "arm": "v19",
+  "added": "Narrative framing de otros agentes + deltas observables",
+  "n": "20",
+  "obs": "T+~600",
+  "result": "Datos parciales, sin claim formal",
+  "falsified": "Pendiente; senal debil"
+ },
+ {
+  "arm": "v20",
+  "added": "Infraestructura comunicativa + KPI Luhmann",
+  "n": "20",
+  "obs": "T+217 (extincion)",
+  "result": "communicative_reproduction_rate=0.464 (n=28) en treatment vs 0 en control",
+  "falsified": "La infraestructura comunicativa protege la viabilidad metabolica — falsado; comunicacion != supervivencia"
+ },
+ {
+  "arm": "v21-v23",
+  "added": "Iteraciones metodologicas (calibracion; monitoring)",
+  "n": "",
+  "obs": "",
+  "result": "Pre-registros archivados",
+  "falsified": ""
+ },
+ {
+  "arm": "v24-v25",
+  "added": "Habermas + Ostrom + Berger&Luckmann (8 verbos discursivos)",
+  "n": "16",
+  "obs": "T+2400",
+  "result": "Sin emergencia institucional sostenida",
+  "falsified": "Ostrom + B&L como andamiaje sin pragmatica activa — insuficiente"
+ },
+ {
+  "arm": "v26",
+  "added": "5 instituciones + dialogue_records",
+  "n": "16",
+  "obs": "T+~1500",
+  "result": "Loops de saludo vacios",
+  "falsified": "Multiplicar instituciones no produce contenido"
+ },
+ {
+  "arm": "v27",
+  "added": "Habermas Accion Comunicativa: 8 verbos publicos + conversations + decisions ejecutables",
+  "n": "16",
+  "obs": "T+1500",
+  "result": "0 conversations creadas",
+  "falsified": "Dar el menu habermasiano basta para abrir esfera publica — falsado"
+ },
+ {
+  "arm": "v28",
+  "added": "Commons + thirst (escasez ostromiana)",
+  "n": "16",
+  "obs": "parcial",
+  "result": "Loops de gather",
+  "falsified": "Escasez de un recurso != deliberacion colectiva"
+ },
+ {
+  "arm": "v30",
+  "added": "10 memorias heredadas teoricamente fundadas + reputacion visible",
+  "n": "16",
+  "obs": "T+~2400",
+  "result": "gather domina",
+  "falsified": "Memoria fundacional + reputacion no bastan sin uso pragmatico"
+ },
+ {
+  "arm": "v31-A",
+  "added": "Post-escasez + biblioteca de 20 teorias consultables",
+  "n": "16",
+  "obs": "1990 acciones",
+  "result": "1990 talk_to, 0 say_public",
+  "falsified": "INVALIDADO por bug (Engine Bias Audit v1)"
+ },
+ {
+  "arm": "v31.1",
+  "added": "idem + observabilidad estructural arreglada (__open_conversations_nearby; __pending_decisions)",
+  "n": "15",
+  "obs": "2128 acciones",
+  "result": "1403 talk_to, 0 say_public, 0 address, 0 conversations",
+  "falsified": "Observabilidad estructural es suficiente para bootstrappear esfera publica — falsado"
+ },
+ {
+  "arm": "v31.2",
+  "added": "+ glosario condicionado Clark/Wittgenstein (common ground lexico)",
+  "n": "16",
+  "obs": "en curso",
+  "result": "Pendiente",
+  "falsified": "(test) basta el common ground lexico minimo?"
+ }
+]

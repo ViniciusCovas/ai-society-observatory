@@ -13,10 +13,10 @@
 <meta name="theme-color" content="#0d1418">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%230d1418'/><circle cx='50' cy='50' r='26' fill='%2339c6c9'/></svg>">
 <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="babel.css?v=4">
+<link rel="stylesheet" href="babel.css?v=5">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
-<body>
+<body data-mode="place">
 
 <header class="bar">
   <a class="mark" href="#top" aria-label="AI Society Lab">AI Society Lab</a>
@@ -29,14 +29,30 @@
   <canvas id="gl"></canvas>
 
   <div class="readout">
+    <button id="toMap" class="to-map" data-t="to_map">ver el mapa</button>
     <p class="soc"><span id="socName">BABEL</span> <span class="socdate" id="tickDate"></span></p>
     <p class="tick"><span data-t="tick">tick</span> <b id="tickNum">—</b></p>
     <dl class="gauges">
       <div><dt data-t="well">pozo</dt><dd><b id="wellNum">—</b><span id="wellCap"></span></dd></div>
-      <div><dt data-t="law">ley vigente</dt><dd><b id="lawNum">—</b><span id="lawUnit"></span></dd></div>
+      <div><dt id="lawLabel">ley vigente</dt><dd><b id="lawNum">—</b><span id="lawUnit"></span></dd></div>
     </dl>
+    <p class="place-note" id="placeNote"></p>
     <p class="hint" id="hint" data-t="hint">arrastra para girar, toca a un habitante</p>
   </div>
+
+  <div class="map-hud" id="mapHud">
+    <h2 data-t="map_title">Todo el estudio cabe en este valle.</h2>
+    <p data-t="map_hint">Toca un lugar para entrar.</p>
+    <button id="mapEnter" hidden></button>
+  </div>
+
+  <aside class="site" id="site" hidden>
+    <button id="siteBack" class="to-map" data-t="to_map">ver el mapa</button>
+    <h2 id="siteTitle"></h2>
+    <p id="siteText"></p>
+    <p class="site-note" id="siteNote" hidden></p>
+    <div class="site-scroll"><table id="siteTable"></table></div>
+  </aside>
 
   <aside class="who" id="who" hidden>
     <button class="x" id="whoClose" aria-label="close">×</button>
@@ -56,7 +72,7 @@
       <svg id="chartSvg" preserveAspectRatio="none"></svg>
       <div class="playhead" id="playhead"><span id="phLabel"></span></div>
       <span class="axis l">tick 1</span><span class="axis r" id="axisR"></span>
-      <span class="legend"><i class="lw"></i><span data-t="lg_well">agua en el pozo</span><i class="ll"></i><span data-t="lg_law">cambio de ley</span></span>
+      <span class="legend"><i class="lw"></i><span data-t="lg_well">agua en el pozo</span><i class="ll"></i><span data-t="lg_law">cambio de ley</span><span id="twinLegend" hidden><i class="lt"></i><span data-t="twin_legend">pozo de la aldea gemela</span></span></span>
     </div>
     <div class="controls">
       <button id="play" class="play" aria-label="play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4l14 8-14 8z"/></svg></button>
@@ -81,6 +97,13 @@
 <section class="chapters" aria-labelledby="chTitle">
   <h2 id="chTitle" data-t="ch_title">Ir a un momento</h2>
   <div class="chips" id="chips"></div>
+</section>
+
+<section class="turn" id="turn">
+  <p class="kicker" data-t="turn_kicker">tu turno</p>
+  <h2 class="big" data-t="turn_title">¿Qué habrías hecho tú?</h2>
+  <p class="lede" data-t="turn_lede"></p>
+  <div class="turn-cards" id="turnCards"></div>
 </section>
 
 <section class="explain" id="explain">
@@ -122,6 +145,6 @@
 </footer>
 
 <noscript><p style="padding:2rem;color:#eef2ee">BABEL necesita JavaScript para reproducir la historia. Los datos completos están en <a href="data/babel.json">data/babel.json</a>.</p></noscript>
-<script type="module" src="babel.js?v=4"></script>
+<script type="module" src="babel.js?v=5"></script>
 </body>
 </html>

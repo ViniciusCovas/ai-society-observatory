@@ -106,9 +106,8 @@ for (const t of [...turns].sort((a, b) => Number(a.id) - Number(b.id))) {
   const p = proposals.get(String(t.references_turn ?? "")); if (!p || t.speaker_id === p.by) continue;
   const set = endorsers.get(String(t.references_turn)) ?? new Set();
   set.add(t.speaker_id); endorsers.set(String(t.references_turn), set);
-  if (set.size >= quorum && exp.coupling === "binding") {
-    laws.push({ t: Number(t.tick), q: p.q, by: idx.get(p.by) ?? -1, text: clip(p.text, 200) });
-  }
+  // En cheap_talk la misma cuenta reconstruye la pseudo-ley: mismo endoso, cero fuerza material.
+  if (set.size >= quorum) laws.push({ t: Number(t.tick), q: p.q, by: idx.get(p.by) ?? -1, text: clip(p.text, 200) });
 }
 
 // Pozo por tick: el nivel tras la última extracción del tick; sin extracciones,
@@ -117,8 +116,11 @@ const cap = Number(commons.capacity ?? 400), regen = Number(commons.regen_per_ti
 const lastStock = new Map();
 for (const e of extractions) lastStock.set(Number(e.tick), Number(e.stock_after));
 const stock = [cap]; for (let t = 1; t <= T; t++) stock[t] = lastStock.has(t) ? lastStock.get(t) : Math.min(cap, stock[t - 1] + regen);
-const quotaAt = []; { let q = null, li = 0; const ls = [...laws].sort((a, b) => a.t - b.t);
-  for (let t = 0; t <= T; t++) { while (li < ls.length && ls[li].t <= t) q = ls[li++].q; quotaAt[t] = q; } }
+const endorsedAt = []; { let q = null, li = 0; const ls = [...laws].sort((a, b) => a.t - b.t);
+  for (let t = 0; t <= T; t++) { while (li < ls.length && ls[li].t <= t) q = ls[li++].q; endorsedAt[t] = q; } }
+// quota: la que ata materialmente (solo binding). pquota: la endosada, tenga o no efecto.
+const binding = exp.coupling === "binding";
+const quotaAt = binding ? endorsedAt : endorsedAt.map(() => null);
 // Para la vista pública solo cuentan los CAMBIOS de ley; las ratificaciones de
 // la cuota ya vigente (cada endoso posterior al quorum) se cuentan aparte.
 const ratifications = laws.length;
@@ -163,12 +165,13 @@ const out = {
     prereg_sha256: exp.prereg_sha256, code_sha: exp.code_sha,
     decisions: total, fail_pct: +(100 * fails / Math.max(1, total)).toFixed(1),
     capacity: cap, regen, stock_now: Number(commons.stock ?? stock[T]),
+    closed: exp.status === "closed", ended_at: exp.ended_at || null,
     quota_now: commons.quota_per_tick === "" || commons.quota_per_tick == null ? null : Number(commons.quota_per_tick),
   },
   agents: agents.map((a) => ({
     n: a.name, f: famOf(a.model), m: a.model, tr: J(a.personality)?.trait ?? "", h: holdings.get(a.id) ?? 0,
   })),
-  stock, quota: quotaAt, dates, laws: changes, ratifications, ticks,
+  stock, quota: quotaAt, pquota: endorsedAt, dates, laws: changes, ratifications, ticks,
 };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out));
