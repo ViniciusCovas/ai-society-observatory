@@ -20,7 +20,7 @@ GitHub Pages sirve `main` tal cual. Cada push actualiza el sitio.
 
 ## Página pública (desde diciembre de 2026)
 
-- `index.html` + `babel.js` + `babel.css` + `babel-i18n.js`: BABEL en 3D (three.js, incluido en `vendor/`). Reproduce la historia completa desde `data/babel.json`, tick a tick, con acta literal de cada tick. No depende de que la base de datos esté despierta.
+- `index.html` + `babel.js` (lógica) + `world.js` (escena) + `babel.css` + `babel-i18n.js`: BABEL en 3D (three.js, incluido en `vendor/`). Escena realista generada en código: materiales físicos, sombras, cielo con sol que recorre el día de cada tick, paisaje que se seca con el pozo y acabado de miniatura. Calidad: `?q=high|mid|low`; baja sola si el dispositivo no sostiene el ritmo. Reproduce la historia completa desde `data/babel.json`, tick a tick, con acta literal de cada tick. No depende de que la base de datos esté despierta.
 - `tools/build-snapshot.mjs`: reconstruye `data/*.json` desde la API pública (clave anon, solo lectura) o desde los CSV del laboratorio (`--csv`). El workflow `snapshot.yml` lo corre a diario.
 - El estado («en vivo» o «en pausa desde…») se deduce de la fecha de la última decisión registrada; no se escribe a mano.
 - `director.html`: el modo director anterior (pantalla continua en 2D), sin cambios.

@@ -2,7 +2,7 @@
 // desde el registro (data/babel.json). Solo lectura: esta página no habla con
 // el motor, no puede escribir ni gastar.
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
+import { createWorld } from "./world.js?v=4";
 import { LANGS, pickLang, STAGE1, LAB_REPO_PUBLIC, LAB_REPO } from "./babel-i18n.js";
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +11,6 @@ const PAL = {
   NVIDIA: "#5aa02c", Qwen: "#8a5cd6", Kimi: "#1f9d8f", GLM: "#d64a6a",
   Llama: "#2f6fb0", Mistral: "#e0a417", DeepSeek: "#7a4fd6", otro: "#8b8578",
 };
-const INK = "#1d1b3a", WATER = "#39c6c9", LAW = "#ffd23f";
 const PUBLIC = new Set(["say_public", "reply_to", "address", "propose_decision"]);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -106,159 +105,13 @@ function chapters() {
 }
 
 // ---------------------------------------------------------------- escena ---
+// La escena vive en world.js; aquí solo se le dice qué pasa en cada tick.
 const canvas = $("gl");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!window.__capture });
-renderer.setClearColor(0x000000, 0);
-const scene = new THREE.Scene();
-const cam = new THREE.PerspectiveCamera(36, 1, 0.5, 200);
-scene.add(new THREE.AmbientLight(0xffffff, 1.3));
-const key = new THREE.DirectionalLight(0xfff2dc, 2.3); key.position.set(5, 10, 6); scene.add(key);
-const rim = new THREE.DirectionalLight(0x8fd8ff, 0.7); rim.position.set(-7, 4, -6); scene.add(rim);
-
-const GR = (() => { const t = new THREE.DataTexture(new Uint8Array([95, 150, 210, 255]), 4, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
-const outCache = {};
-const outMat = (th) => (outCache[th] ||= new THREE.ShaderMaterial({
-  side: THREE.BackSide, uniforms: { t: { value: th } },
-  vertexShader: "uniform float t;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*t,1.);}",
-  fragmentShader: "void main(){gl_FragColor=vec4(0.114,0.106,0.227,1.);}",
-}));
-function mk(geo, color, o = {}) {
-  const m = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ color, gradientMap: GR }));
-  const th = o.o ?? 0.035; if (th > 0) m.add(new THREE.Mesh(geo, outMat(th)));
-  return m;
-}
+const W = createWorld(canvas, $("stage"));
+const { cam, agents, pickables } = W;
+const setBubble = W.setBubble, setJar = W.setJar;
+const setStele = (q) => W.setStele(q, L.law.split(" ")[0]);
 const tint = (hex, k) => new THREE.Color(hex).lerp(new THREE.Color(k > 0 ? "#ffffff" : "#1d1b3a"), Math.abs(k));
-
-// Texto sobre lienzo → textura (carteles, globos, estela de la ley).
-const texCache = new Map();
-function textTex(key, w, h, draw) {
-  if (texCache.has(key)) return texCache.get(key);
-  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texCache.set(key, t); return t;
-}
-const MONO = '500 %px "IBM Plex Mono", ui-monospace, monospace';
-function pill(ctx, w, h, fill, stroke) { ctx.beginPath(); ctx.roundRect(5, 5, w - 10, h - 10, (h - 10) / 2); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = stroke; ctx.stroke(); }
-function labelSprite(text, bg, fg, scale = 1) {
-  const w = 64 + text.length * 34, h = 92;
-  const tex = textTex(`L${text}${bg}`, w, h, (c) => { pill(c, w, h, bg, INK); c.font = MONO.replace("%", 46); c.fillStyle = fg; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, w / 2, h / 2 + 3); });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); s.userData.base = [w / 92 * 0.62 * scale, 0.62 * scale]; sprites.push(s); s.renderOrder = 10; return s;
-}
-
-const sprites = [];
-const world = new THREE.Group(); scene.add(world);
-const R_HOUSE = 8.0, R_HOME = 5.5, R_RING = 3.75, R_WELL = 2.75, WELL_H = 1.5;
-
-// isla y plaza
-{
-  const top = mk(new THREE.CylinderGeometry(9.6, 9.6, 0.5, 72), "#d9ceb7", { o: 0 }); top.position.y = -0.25; world.add(top);
-  const body = mk(new THREE.CylinderGeometry(9.6, 7.4, 2.6, 72), "#5d5a52", { o: 0.07 }); body.position.y = -1.8; world.add(body);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(R_RING - 0.42, R_RING + 0.42, 72), new THREE.MeshBasicMaterial({ color: "#c4b79c" }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; world.add(ring);
-}
-// pozo: brocal alto, abierto, con marcas de nivel por dentro
-const water = new THREE.Mesh(new THREE.CircleGeometry(2.02, 56), new THREE.MeshBasicMaterial({ color: WATER }));
-const ripple = new THREE.Mesh(new THREE.RingGeometry(0.9, 0.98, 48), new THREE.MeshBasicMaterial({ color: "#c9f6f4", transparent: true, opacity: 0.5 }));
-{
-  const wall = mk(new THREE.CylinderGeometry(2.25, 2.35, WELL_H, 56, 1, true), "#b9ad96", { o: 0.05 }); wall.position.y = WELL_H / 2; world.add(wall);
-  const inner = new THREE.Mesh(new THREE.CylinderGeometry(2.04, 2.04, WELL_H, 56, 1, true), new THREE.MeshBasicMaterial({ color: "#14323a", side: THREE.BackSide })); inner.position.y = WELL_H / 2; world.add(inner);
-  const lip = mk(new THREE.TorusGeometry(2.16, 0.14, 10, 56), "#cfc3aa", { o: 0.04 }); lip.rotation.x = Math.PI / 2; lip.position.y = WELL_H; world.add(lip);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(2.04, 48), new THREE.MeshBasicMaterial({ color: "#0c1f25" })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.03; world.add(floor);
-  for (const f of [0.25, 0.5, 0.75]) { const m = new THREE.Mesh(new THREE.TorusGeometry(2.03, 0.022, 6, 56), new THREE.MeshBasicMaterial({ color: "#3f6a72" })); m.rotation.x = Math.PI / 2; m.position.y = 0.06 + f * (WELL_H - 0.16); world.add(m); }
-  water.rotation.x = -Math.PI / 2; world.add(water); ripple.rotation.x = -Math.PI / 2; world.add(ripple);
-}
-// medidor: un tubo de vidrio junto al brocal; el nivel se lee de lejos
-const gaugeFill = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1, 20), new THREE.MeshBasicMaterial({ color: WATER }));
-const GAUGE_H = 3.3;
-{
-  const g = new THREE.Group(); g.position.set(-2.75, 0, 1.05);
-  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, GAUGE_H, 20, 1, true), new THREE.MeshBasicMaterial({ color: "#eafaf8", transparent: true, opacity: 0.42, depthWrite: false })); tube.position.y = GAUGE_H / 2; g.add(tube);
-  const foot = mk(new THREE.CylinderGeometry(0.42, 0.5, 0.22, 20), "#b9ad96", { o: 0.04 }); foot.position.y = 0.11; g.add(foot);
-  const capTop = mk(new THREE.CylinderGeometry(0.34, 0.34, 0.14, 20), "#b9ad96", { o: 0.04 }); capTop.position.y = GAUGE_H + 0.07; g.add(capTop);
-  for (const f of [0.25, 0.5, 0.75]) { const m = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.018, 6, 20), new THREE.MeshBasicMaterial({ color: INK })); m.rotation.x = Math.PI / 2; m.position.y = 0.22 + f * (GAUGE_H - 0.22); g.add(m); }
-  g.add(gaugeFill); world.add(g);
-}
-// estela de la ley: la cuota vigente, grabada junto al pozo
-const stele = new THREE.Group(); let steleFace, steleKey = "";
-{
-  const slab = mk(new RoundedBoxGeometry(1.5, 1.9, 0.3, 4, 0.12), "#efe6d2", { o: 0.045 }); slab.position.y = 0.95; stele.add(slab);
-  steleFace = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.7), new THREE.MeshBasicMaterial({ transparent: true })); steleFace.position.set(0, 0.95, 0.156); stele.add(steleFace);
-  stele.position.set(0, 0, R_WELL + 0.35); world.add(stele);
-}
-function setStele(q) {
-  const k = `${q}|${L.code}`; if (k === steleKey) return false; steleKey = k;
-  steleFace.material.map = textTex(`S${k}`, 390, 510, (c, w, h) => {
-    c.fillStyle = INK; c.textAlign = "center";
-    c.font = MONO.replace("%", 62); c.fillText(L.law.toUpperCase().split(" ")[0], w / 2, 84);
-    c.fillRect(70, 104, w - 140, 7);
-    c.font = `600 ${q == null ? 150 : 250}px Fraunces, Georgia, serif`; c.textBaseline = "middle"; c.fillText(q == null ? "—" : String(q), w / 2, 292);
-    c.textBaseline = "alphabetic"; c.font = MONO.replace("%", 56); c.fillText("/ tick", w / 2, 468);
-  });
-  steleFace.material.needsUpdate = true; return true;
-}
-
-// casas y habitantes ---------------------------------------------------------
-const TOPPERS = [
-  (g, c) => { for (const x of [-0.17, 0.17]) { const s = mk(new THREE.SphereGeometry(0.15, 14, 10), c); s.position.set(x, 0.46, 0); g.add(s); } },
-  (g, c) => { const t = mk(new THREE.TorusGeometry(0.3, 0.07, 8, 22), c); t.rotation.x = Math.PI / 2; t.position.y = 0.5; g.add(t); },
-  (g, c) => { const k = mk(new THREE.ConeGeometry(0.3, 0.52, 18), c); k.position.y = 0.6; g.add(k); },
-  (g, c) => { const p = mk(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 8), INK, { o: 0 }); p.position.y = 0.56; g.add(p); const b = mk(new THREE.SphereGeometry(0.11, 12, 10), c); b.position.y = 0.78; g.add(b); },
-  (g, c) => { for (const x of [-0.2, 0, 0.2]) { const k = mk(new THREE.ConeGeometry(0.1, 0.3, 10), c); k.position.set(x, 0.5 - Math.abs(x) * 0.35, 0); g.add(k); } },
-  (g, c) => { for (const x of [-0.44, 0.44]) { const s = mk(new THREE.SphereGeometry(0.17, 14, 10), c); s.position.set(x, 0.1, 0); g.add(s); } },
-  (g, c) => { const h = mk(new THREE.CylinderGeometry(0.24, 0.27, 0.4, 18), c); h.position.y = 0.55; g.add(h); },
-  (g, c) => { const o = mk(new THREE.OctahedronGeometry(0.2), c); o.position.y = 0.72; g.add(o); },
-];
-const agents = [], houses = [], pickables = [];
-function buildSociety() {
-  const fams = [...new Set(D.agents.map((a) => a.f))];
-  fams.forEach((f, hi) => {
-    const th = (hi / fams.length) * Math.PI * 2 + 0.39, col = PAL[f] ?? PAL.otro;
-    const g = new THREE.Group(); g.position.set(Math.sin(th) * R_HOUSE, 0, Math.cos(th) * R_HOUSE); g.rotation.y = th + Math.PI;
-    g.scale.setScalar(0.82);
-    const base = mk(new RoundedBoxGeometry(1.7, 1.15, 1.35, 4, 0.16), tint(col, 0.62), { o: 0.045 }); base.position.y = 0.58; g.add(base);
-    const roof = mk(new THREE.ConeGeometry(1.34, 0.85, 4), col, { o: 0.045 }); roof.position.y = 1.58; roof.rotation.y = Math.PI / 4; g.add(roof);
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.66), new THREE.MeshBasicMaterial({ color: INK })); door.position.set(0, 0.34, 0.68); g.add(door);
-    const lab = labelSprite(f, "#fffdf6", INK, 1.15); lab.position.set(0, 2.6, 0); g.add(lab);
-    world.add(g); houses.push({ f, th, col });
-  });
-  D.agents.forEach((a, i) => {
-    const hi = fams.indexOf(a.f), h = houses[hi], sib = D.agents.filter((b, j) => b.f === a.f && j < i).length;
-    const th = h.th + (sib ? 0.2 : -0.2), sc = sib ? 0.88 : 1;
-    const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-    const torso = mk(new THREE.CapsuleGeometry(0.3, 0.34, 6, 16), h.col); torso.position.y = 0.62; body.add(torso);
-    const head = new THREE.Group(); head.position.y = 1.28; body.add(head);
-    head.add(mk(new THREE.SphereGeometry(0.4, 22, 16), tint(h.col, 0.72)));
-    for (const x of [-0.15, 0.15]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), new THREE.MeshBasicMaterial({ color: INK })); e.position.set(x, 0.04, 0.36); head.add(e); }
-    TOPPERS[hi % TOPPERS.length](head, h.col);
-    const feet = [-0.15, 0.15].map((x) => { const f = mk(new THREE.SphereGeometry(0.14, 12, 8), tint(h.col, -0.45), { o: 0.03 }); f.scale.set(1, 0.6, 1.3); f.position.set(x, 0.09, 0.04); g.add(f); return f; });
-    const sh = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.2 })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.015; g.add(sh);
-    const halo = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.68, 32), new THREE.MeshBasicMaterial({ color: LAW })); halo.rotation.x = -Math.PI / 2; halo.position.y = 0.02; halo.visible = false; g.add(halo);
-    const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true })); bubble.position.y = 2.25; bubble.visible = false; bubble.renderOrder = 12; g.add(bubble);
-    const jar = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true })); jar.position.set(0.55, 1.05, 0); jar.visible = false; jar.renderOrder = 11; g.add(jar);
-    sprites.push(bubble, jar);
-    const name = labelSprite(a.n, INK, "#fffdf6", 0.8); name.position.y = -0.42; name.visible = false; g.add(name);
-    g.scale.setScalar(sc);
-    const hit = new THREE.Mesh(new THREE.SphereGeometry(0.85, 8, 6)); hit.visible = false; hit.position.y = 0.8; hit.userData.i = i; g.add(hit); pickables.push(hit);
-    const spot = (r, d = 0) => new THREE.Vector3(Math.sin(th + d) * r, 0, Math.cos(th + d) * r);
-    const A = { i, g, body, head, feet, halo, bubble, jar, name, col: h.col, home: spot(R_HOME), ring: spot(R_RING, sib ? 0.06 : -0.06), well: spot(R_WELL, sib ? 0.1 : -0.1), pos: spot(R_HOME), tgt: spot(R_HOME), walk: 0, hop: 0, bKey: "", jKey: -1, bubbleUntil: 0 };
-    g.position.copy(A.pos); g.lookAt(0, 0, 0); world.add(g); agents.push(A);
-  });
-}
-function setBubble(A, text, kind) {
-  if (!text) { A.bubble.visible = false; A.bKey = ""; return; }
-  const key = `${kind}:${text}`; if (A.bKey !== key) {
-    A.bKey = key; const w = 70 + text.length * 40, h = 104;
-    const bg = kind === "gather" ? WATER : kind === "law" ? LAW : kind === "fail" ? "#cfc9bd" : "#fffdf6";
-    A.bubble.material.map = textTex(`B${key}`, w, h, (c) => { pill(c, w, h, bg, INK); c.font = MONO.replace("%", 54); c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, w / 2, h / 2 + 3); });
-    A.bubble.material.needsUpdate = true; A.bubble.userData.base = [w / 104 * 0.78, 0.78];
-  }
-  A.bubble.visible = true;
-}
-function setJar(A, n) {
-  if (A.jKey === n) return; A.jKey = n; A.jar.visible = n > 0; if (!n) return;
-  const t = String(n), w = 60 + t.length * 30;
-  A.jar.material.map = textTex(`J${t}`, w, 84, (c) => { pill(c, w, 84, "#e9fbfa", "#11868a"); c.font = MONO.replace("%", 44); c.fillStyle = "#0b5d60"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t, w / 2, 45); });
-  A.jar.material.needsUpdate = true; A.jar.userData.base = [w / 84 * 0.46, 0.46];
-}
 
 // ------------------------------------------------------- tiempo y eventos ---
 let HOLD = [];                        // HOLD[t][agente] = agua guardada al cerrar el tick t
@@ -291,7 +144,7 @@ function symbol(e) {
     case "endorse": return ["✓", "say"];
     case "consult_theory": return ["?", "say"];
     case "talk_to": case "teach": case "gift": return [e.to >= 0 ? `→ ${D.agents[e.to].n}` : "→", "say"];
-    case "fail": return ["×", "fail"];
+    case "fail": return ["∅", "fail"];
     case "rest": case "reflect": case "eat": return ["z", "say"];
     case "move_to": return ["↗", "say"];
     default: return ["···", "say"];
@@ -327,7 +180,7 @@ function refreshUI(force) {
   $("tickDate").textContent = D.dates[t] ? fmtDate(D.dates[t]) : "";
   $("lawNum").textContent = q == null ? L.law_none : q; $("lawUnit").textContent = q == null ? "" : ` ${L.law_unit}`;
   $("playhead").style.left = `${((t - 1 + frac) / m.tick) * 100}%`; $("phLabel").textContent = t; $("chart").setAttribute("aria-valuenow", t);
-  if (setStele(q) && S.playing) stele.userData.pop = performance.now();
+  if (setStele(q) && S.playing) W.popStele(performance.now());
   const cap = $("caption");
   if (live?.cap) { cap.hidden = false; $("capWho").textContent = `${D.agents[live.e.a].n}, ${D.agents[live.e.a].f}`; $("capWho").style.color = tint(PAL[D.agents[live.e.a].f] ?? "#fff", 0.45).getStyle(); $("capText").textContent = live.cap; }
   else if (live && S.playing) { cap.hidden = false; $("capWho").textContent = ""; $("capText").textContent = describe(live.e); }
@@ -376,19 +229,19 @@ $("minClose").onclick = () => $("minutes").close();
 $("whoClose").onclick = () => { S.sel = -1; $("who").hidden = true; };
 
 // ---------------------------------------------------------------- cámara ---
-const view = { az: 0.55, el: 0.6, dist: 30, drag: null, idleAt: 0 };
+const view = { az: 0.2, el: 0.5, dist: 30, drag: null, idleAt: 0, sway: 0, born: performance.now() };
 function resize() {
   const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
+  W.resize(w, h);
   cam.aspect = w / h; const vH = THREE.MathUtils.degToRad(cam.fov / 2), hH = Math.atan(Math.tan(vH) * cam.aspect);
-  const portrait = h > w * 1.1; if (portrait !== view.portrait) { view.portrait = portrait; view.el = portrait ? 0.92 : 0.6; }
-  view.dist = portrait ? 10.1 / Math.tan(hH) : Math.max(10.6 / Math.tan(hH), 10.6 / Math.tan(vH));
-  cam.setViewOffset(w, h, 0, Math.round(h * (portrait ? -0.03 : 0.13)), w, h); cam.updateProjectionMatrix();
+  const portrait = h > w * 1.1; if (portrait !== view.portrait) { view.portrait = portrait; view.el = portrait ? 0.86 : 0.56; }
+  view.dist = portrait ? 9.7 / Math.tan(hH) : Math.max(11.4 / Math.tan(hH), 9.2 / Math.tan(vH));
+  cam.setViewOffset(w, h, 0, Math.round(h * (portrait ? -0.02 : 0.1)), w, h); cam.updateProjectionMatrix();
 }
 addEventListener("resize", resize);
 canvas.addEventListener("pointerdown", (e) => { view.drag = { x: e.clientX, y: e.clientY, az: view.az, el: view.el, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener("pointermove", (e) => { const d = view.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(dy));
-  if (d.moved > 6) { view.az = d.az - dx * 0.006; if (Math.abs(dy) > Math.abs(dx) * 1.5) view.el = Math.max(0.32, Math.min(1.1, d.el + dy * 0.004)); view.idleAt = performance.now() + 6000; } });
+  if (d.moved > 6) { view.az = d.az - dx * 0.006; if (Math.abs(dy) > Math.abs(dx) * 1.5) view.el = Math.max(0.2, Math.min(1.1, d.el + dy * 0.004)); view.idleAt = performance.now() + 6000; } });
 canvas.addEventListener("pointerup", (e) => { const d = view.drag; view.drag = null; if (!d || d.moved > 6 || !D) return;
   const r = canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
@@ -396,7 +249,7 @@ canvas.addEventListener("pointerup", (e) => { const d = view.drag; view.drag = n
 canvas.addEventListener("pointercancel", () => (view.drag = null));
 
 // ------------------------------------------------------------------ bucle ---
-const clock = new THREE.Clock(); const tmp = new THREE.Vector3();
+const clock = new THREE.Clock(); const tmp = new THREE.Vector3(); const sky = { day: 0.13, az: 0.95, lvl: 1 };
 function frame(now, fixedDt) {
   const dt = fixedDt ?? Math.min(0.05, clock.getDelta());
   if (D) {
@@ -410,15 +263,11 @@ function frame(now, fixedDt) {
     refreshUI(false);
     const p = S.plan, frac = Math.min(1, S.sec / p.dur), cap = D.meta.capacity;
     const stock = D.stock[S.tick - 1] + (D.stock[S.tick] - D.stock[S.tick - 1]) * frac, lvl = stock / cap;
-    water.position.y = 0.06 + lvl * (WELL_H - 0.16);
-    water.material.color.set(WATER).lerp(new THREE.Color("#2a6f77"), 1 - lvl);
-    const gh = Math.max(0.02, lvl * (GAUGE_H - 0.22)); gaugeFill.scale.y = gh; gaugeFill.position.y = 0.22 + gh / 2;
-    gaugeFill.material.color.set(lvl < 0.25 ? "#ff9f7a" : WATER);
-    const rp = (now / 2600) % 1; ripple.position.y = water.position.y + 0.004; ripple.scale.setScalar(0.4 + rp * 1.6); ripple.material.opacity = 0.45 * (1 - rp);
-    document.documentElement.style.setProperty("--dry", (1 - lvl).toFixed(3));
-    // la estela mira siempre a la cámara y salta cuando cambia la ley
-    stele.rotation.y = Math.atan2(cam.position.x - stele.position.x, cam.position.z - stele.position.z);
-    const pop = stele.userData.pop ? (now - stele.userData.pop) / 1000 : 9; stele.scale.setScalar(1 + (pop < 1.2 ? 0.22 * Math.exp(-5 * pop) * Math.cos(14 * pop) : 0));
+    // El día de BABEL: leyendo a 1×, el sol recorre el cielo una vez por tick.
+    const sunny = S.playing && S.speed === 1;
+    sky.day += ((sunny ? frac : S.playing ? 0.45 : 0.13) - sky.day) * Math.min(1, dt * (sunny ? 6 : 1.6));
+    if (sunny) sky.az += dt * (Math.PI * 2 / Math.max(8, p.dur)); 
+    sky.lvl = lvl;
     // habitantes
     for (const A of agents) { A.tgt.copy(A.home); A.act = null; }
     for (const it of p.items) {
@@ -433,7 +282,7 @@ function frame(now, fixedDt) {
       tmp.copy(A.tgt).sub(A.pos); const dist = tmp.length(), sp = (S.speed === 1 ? 4.2 : 9) * dt;
       if (dist > 0.02) { A.pos.add(tmp.multiplyScalar(Math.min(1, sp / dist))); A.walk += dt * 11; } else A.walk = 0;
       const moving = dist > 0.05, bob = moving ? Math.abs(Math.sin(A.walk)) * 0.09 : Math.sin(now / 520 + A.i * 1.7) * 0.014;
-      A.g.position.set(A.pos.x, 0, A.pos.z); A.body.position.y = bob;
+      A.g.position.set(A.pos.x, 0.03, A.pos.z); A.body.position.y = bob;
       A.feet[0].position.z = 0.04 + (moving ? Math.sin(A.walk) * 0.13 : 0); A.feet[1].position.z = 0.04 - (moving ? Math.sin(A.walk) * 0.13 : 0);
       if (moving) A.g.rotation.y = Math.atan2(A.tgt.x - A.pos.x, A.tgt.z - A.pos.z); else A.g.rotation.y = Math.atan2(-A.pos.x, -A.pos.z);
       const speaking = A.act && S.sec >= A.act.t0 && S.sec < A.act.t1;
@@ -441,14 +290,19 @@ function frame(now, fixedDt) {
       A.head.scale.setScalar(speaking ? 1 + 0.05 * Math.sin(now / 110) ** 2 : 1);
       if (speaking && !still) { const [txt, kind] = symbol(A.act.e); setBubble(A, txt, kind); } else setBubble(A, null);
       setJar(A, holdNow(A.i));
-      A.halo.visible = A.i === S.sel; A.name.visible = A.i === S.sel || !!(speaking && !still);
+      A.halo.visible = A.i === S.sel; A.tName.on = A.i === S.sel || !!(speaking && !still);
+      const sw = moving ? Math.sin(A.walk) * 0.5 : 0, up = speaking && !still ? 1 : 0;
+      A.arms[0].rotation.x = sw; A.arms[1].rotation.x = -sw;
+      A.armUp = (A.armUp ?? 0) + (up - (A.armUp ?? 0)) * Math.min(1, dt * 8);
+      A.arms[1].rotation.z = 0.22 + A.armUp * (2.2 + Math.sin(now / 140) * 0.18);
     }
   }
-  if (!view.drag && !reduced && now > view.idleAt && !window.__capture) view.az += dt * 0.035;
-  const ce = Math.cos(view.el); cam.position.set(Math.sin(view.az) * ce * view.dist, Math.sin(view.el) * view.dist + 0.8, Math.cos(view.az) * ce * view.dist); cam.lookAt(0, 0.8, 0);
-  const k = Math.max(1, Math.min(1.9, view.dist / 31));
-  for (const sp of sprites) { const b = sp.userData.base; if (b) sp.scale.set(b[0] * k, b[1] * k, 1); }
-  renderer.render(scene, cam);
+  const calm = reduced || window.__capture;
+  if (!view.drag && !calm && now > view.idleAt) view.sway += dt;
+  const intro = calm ? 1 : Math.min(1, (now - view.born) / 3200), ease = 1 - Math.pow(1 - intro, 3);
+  const az = view.az + Math.sin(view.sway * 0.085) * 0.4 + (1 - ease) * 0.9, elv = view.el + (1 - ease) * 0.3, dist = view.dist * (1 + (1 - ease) * 0.85);
+  const ce = Math.cos(elv); cam.position.set(Math.sin(az) * ce * dist, Math.sin(elv) * dist + 0.9, Math.cos(az) * ce * dist); cam.lookAt(0, 0.9, 0);
+  W.update(now, dt, sky.lvl, sky.day, sky.az); W.render();
 }
 function loop(now) { frame(now); requestAnimationFrame(loop); }
 
@@ -459,10 +313,11 @@ try {
 } catch {}
 try {
   const r = await fetch(`data/babel.json?d=${new Date().toISOString().slice(0, 10)}`); if (!r.ok) throw new Error(r.status);
-  D = await r.json(); precompute(); buildSociety(); drawChart(); renderStatic();
+  D = await r.json(); precompute(); W.build(D, PAL); drawChart(); renderStatic();
   const q = new URLSearchParams(location.search), t0 = Number(q.get("tick"));
-  S.tick = t0 >= 1 && t0 <= D.meta.tick ? t0 : D.meta.tick; S.plan = planTick(S.tick); S.sec = S.plan.dur; steleKey = ""; refreshUI(true);
+  S.tick = t0 >= 1 && t0 <= D.meta.tick ? t0 : D.meta.tick; S.plan = planTick(S.tick); S.sec = S.plan.dur; refreshUI(true);
 } catch (e) { $("statusText").textContent = L.load_fail; console.error(e); }
 // Para capturas de prueba: avanzar el reloj a mano (window.__capture = true antes de cargar).
 window.babel = { S, setTick, setPlaying, view, step: (dt) => frame(performance.now(), dt), ready: true };
-requestAnimationFrame(loop);
+// En modo captura no hay bucle: cada cuadro se pide con babel.step().
+if (window.__capture) frame(performance.now(), 0.016); else requestAnimationFrame(loop);
