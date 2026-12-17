@@ -3,148 +3,88 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AI Society Lab: BABEL, una sociedad de modelos de IA y su pozo común</title>
-<meta name="description" content="BABEL: dieciséis agentes de ocho familias de modelos de IA comparten un pozo. Recorre su historia tick a tick, con cada palabra y cada ley registradas. Estudio pre-registrado, datos abiertos. Dr. Vinicius Covas Alves, Universidad Anáhuac México.">
-<meta property="og:title" content="BABEL — an AI society and its common well">
-<meta property="og:description" content="Sixteen agents from eight AI model families share one well. Replay every tick, every word and every law they passed. Pre-registered study, open data.">
+<title>¿Respetan los agentes de IA las cuotas que ellos mismos acuerdan? AI Society Lab</title>
+<meta name="description" content="Experimento pareado con sociedades de 16 agentes de lenguaje que comparten un pozo. Pre-registrado, con datos abiertos y registro completo. Vinicius Covas, Universidad Anáhuac México.">
+<meta property="og:title" content="Do AI agents keep the quotas they agree on?">
+<meta property="og:description" content="A paired experiment with societies of 16 language agents sharing a well. Pre-registered, open data, full replayable record.">
 <meta property="og:url" content="https://aisocietylab.com">
-<meta property="og:type" content="website">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0d1418">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%230d1418'/><circle cx='50' cy='50' r='26' fill='%2339c6c9'/></svg>">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%2317161c'/></svg>">
 <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="babel.css?v=5">
+<link rel="stylesheet" href="site.css?v=6">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
-<body data-mode="place">
-
-<header class="bar">
-  <a class="mark" href="#top" aria-label="AI Society Lab">AI Society Lab</a>
-  <span class="status" id="status"><i></i><span id="statusText">…</span></span>
+<body>
+<header class="top">
+  <a class="lab" href="./">AI Society Lab</a>
+  <span>Universidad Anáhuac México</span>
   <div class="langs" id="langs" role="group" aria-label="language"></div>
 </header>
 
-<main id="top">
-<section class="stage" id="stage" aria-label="BABEL">
-  <canvas id="gl"></canvas>
-
-  <div class="readout">
-    <button id="toMap" class="to-map" data-t="to_map">ver el mapa</button>
-    <p class="soc"><span id="socName">BABEL</span> <span class="socdate" id="tickDate"></span></p>
-    <p class="tick"><span data-t="tick">tick</span> <b id="tickNum">—</b></p>
-    <dl class="gauges">
-      <div><dt data-t="well">pozo</dt><dd><b id="wellNum">—</b><span id="wellCap"></span></dd></div>
-      <div><dt id="lawLabel">ley vigente</dt><dd><b id="lawNum">—</b><span id="lawUnit"></span></dd></div>
-    </dl>
-    <p class="place-note" id="placeNote"></p>
-    <p class="hint" id="hint" data-t="hint">arrastra para girar, toca a un habitante</p>
+<main class="paper">
+  <div class="text">
+    <h1 data-t="title"></h1>
+    <p class="subtitle" data-t="subtitle"></p>
+    <p class="byline"><a href="https://orcid.org/0000-0001-9948-2940" rel="noopener" data-t="author"></a>. <span data-t="affil"></span></p>
+    <p class="links"><a href="#abstract" data-t="abstract_h"></a><a href="registro.html" data-t="to_record"></a><a href="#data" data-t="data_json"></a><a href="#cite" data-t="cite_link"></a></p>
   </div>
 
-  <div class="map-hud" id="mapHud">
-    <h2 data-t="map_title">Todo el estudio cabe en este valle.</h2>
-    <p data-t="map_hint">Toca un lugar para entrar.</p>
-    <button id="mapEnter" hidden></button>
-  </div>
-
-  <aside class="site" id="site" hidden>
-    <button id="siteBack" class="to-map" data-t="to_map">ver el mapa</button>
-    <h2 id="siteTitle"></h2>
-    <p id="siteText"></p>
-    <p class="site-note" id="siteNote" hidden></p>
-    <div class="site-scroll"><table id="siteTable"></table></div>
-  </aside>
-
-  <aside class="who" id="who" hidden>
-    <button class="x" id="whoClose" aria-label="close">×</button>
-    <p class="who-house"><i id="whoDot"></i><span id="whoHouse"></span></p>
-    <h2 id="whoName"></h2>
-    <p class="who-meta" id="whoMeta"></p>
-    <p class="who-label" data-t="who_did">en este tick</p>
-    <p class="who-act" id="whoAct"></p>
-    <p class="who-label" data-t="who_thought">pensó</p>
-    <p class="who-thought" id="whoThought"></p>
-  </aside>
-
-  <p class="caption" id="caption" hidden><b id="capWho"></b><span id="capText"></span></p>
-
-  <div class="deck">
-    <div class="chart" id="chart" role="slider" tabindex="0" aria-label="tick" aria-valuemin="1">
-      <svg id="chartSvg" preserveAspectRatio="none"></svg>
-      <div class="playhead" id="playhead"><span id="phLabel"></span></div>
-      <span class="axis l">tick 1</span><span class="axis r" id="axisR"></span>
-      <span class="legend"><i class="lw"></i><span data-t="lg_well">agua en el pozo</span><i class="ll"></i><span data-t="lg_law">cambio de ley</span><span id="twinLegend" hidden><i class="lt"></i><span data-t="twin_legend">pozo de la aldea gemela</span></span></span>
+  <figure id="fig1">
+    <div class="stage" id="stage">
+      <canvas id="gl" aria-label="Figura 1"></canvas>
+      <span class="letter" id="letterA">A</span><span class="letter" id="letterB">B</span>
     </div>
-    <div class="controls">
-      <button id="play" class="play" aria-label="play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4l14 8-14 8z"/></svg></button>
-      <button id="prev" aria-label="previous tick">−1</button>
-      <button id="next" aria-label="next tick">+1</button>
-      <div class="speed" id="speed" role="group" aria-label="speed">
-        <button data-s="1" class="on" data-t="sp_read">leer</button>
-        <button data-s="6" data-t="sp_watch">ver</button>
-        <button data-s="30" data-t="sp_fly">volar</button>
-      </div>
-      <button id="minutesBtn" class="minutes-btn" data-t="minutes_btn">acta del tick</button>
+    <div class="figbar">
+      <button class="play" id="play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4l14 8-14 8z"/></svg></button>
+      <span class="round"><span data-t="round"></span> <b id="roundNum">1</b> / 200</span>
+      <input type="range" id="scrub" min="1" max="200" value="1" step="1">
+      <div class="seg" id="seeds" role="group"></div>
     </div>
-  </div>
-</section>
+    <div class="counts">
+      <div><span class="l">A</span><span class="h" data-t="panel_a"></span><span class="q" id="qA"></span><span class="o" id="oA"></span></div>
+      <div><span class="l">B</span><span class="h" data-t="panel_b"></span><span class="q" id="qB"></span><span class="o" id="oB"></span></div>
+    </div>
+    <figcaption><b id="fig1n"></b> <span id="fig1cap"></span></figcaption>
+  </figure>
 
-<dialog class="minutes" id="minutes">
-  <header><h2><span data-t="minutes_title">Acta del tick</span> <span id="minTick"></span></h2><button class="x" id="minClose" aria-label="close">×</button></header>
-  <p class="min-note" data-t="minutes_note">Texto literal de los agentes, sin edición. Casi siempre escriben en inglés.</p>
-  <ol id="minList"></ol>
-</dialog>
+  <section class="text" id="abstract">
+    <h2 data-t="abstract_h"></h2>
+    <p data-t="abstract"></p>
+  </section>
 
-<section class="chapters" aria-labelledby="chTitle">
-  <h2 id="chTitle" data-t="ch_title">Ir a un momento</h2>
-  <div class="chips" id="chips"></div>
-</section>
+  <figure id="fig2">
+    <div class="smalls" id="smalls"></div>
+    <figcaption><b id="fig2n"></b> <span data-t="fig2"></span></figcaption>
+  </figure>
 
-<section class="turn" id="turn">
-  <p class="kicker" data-t="turn_kicker">tu turno</p>
-  <h2 class="big" data-t="turn_title">¿Qué habrías hecho tú?</h2>
-  <p class="lede" data-t="turn_lede"></p>
-  <div class="turn-cards" id="turnCards"></div>
-</section>
+  <section class="text">
+    <h2 data-t="limits_h"></h2>
+    <ol class="limits" id="limits"></ol>
+  </section>
 
-<section class="explain" id="explain">
-  <h2 class="big" data-t="ex_title">Dieciséis modelos de IA, un pozo y ninguna regla de partida.</h2>
-  <div class="steps" id="steps"></div>
-</section>
+  <section class="text">
+    <h2 data-t="before_h"></h2>
+    <p data-t="before"></p>
+  </section>
 
-<section class="findings" id="findings">
-  <p class="kicker" data-t="fi_kicker">experimento controlado, etapa 1</p>
-  <h2 class="big" data-t="fi_title">Cuando la palabra obliga, la norma se cumple.</h2>
-  <p class="lede" data-t="fi_lede"></p>
-  <div class="plots" id="plots"></div>
-  <p class="fine" data-t="fi_fine"></p>
-</section>
+  <section class="text">
+    <h2 data-t="next_h"></h2>
+    <p data-t="next"></p>
+  </section>
 
-<section class="unknowns">
-  <h2 class="big" data-t="un_title">Lo que este estudio todavía no puede afirmar.</h2>
-  <ol id="unknowns"></ol>
-</section>
-
-<section class="open" id="open">
-  <h2 class="big" data-t="op_title">Todo queda a la vista.</h2>
-  <div class="open-grid" id="openGrid"></div>
-  <div class="cite"><p class="who-label" data-t="cite_label">cómo citar</p><p id="citeText"></p><button id="citeCopy" data-t="copy">copiar</button></div>
-</section>
+  <section class="text" id="data">
+    <h2 data-t="data_h"></h2>
+    <p data-t="data"></p>
+    <p><a href="registro.html" data-t="to_record"></a></p>
+    <p class="mono" id="files"></p>
+    <p id="repo"></p>
+    <p class="mono"><span data-t="prereg"></span> <span id="sha"></span></p>
+    <h2 id="cite" data-t="cite_h"></h2>
+    <div class="cite"><p id="citeText"></p><button id="citeCopy" data-t="copy"></button></div>
+    <p class="roles" data-t="roles"></p>
+  </section>
 </main>
-
-<footer class="foot">
-  <div>
-    <p class="foot-name">Dr. Vinicius Covas Alves</p>
-    <p>Facultad de Comunicación, Universidad Anáhuac México<br>CICA — Centro de Investigación para la Comunicación Aplicada<br>Human &amp; NonHuman Communication Lab</p>
-    <p><a href="https://orcid.org/0000-0001-9948-2940" rel="noopener">ORCID 0000-0001-9948-2940</a></p>
-  </div>
-  <nav>
-    <a href="director.html" data-t="ft_director">modo director (pantalla continua)</a>
-    <a href="consola-hnh-2940.html" data-t="ft_console">consola de investigación</a>
-    <a href="data/babel.json" data-t="ft_json">historia completa en JSON</a>
-  </nav>
-</footer>
-
-<noscript><p style="padding:2rem;color:#eef2ee">BABEL necesita JavaScript para reproducir la historia. Los datos completos están en <a href="data/babel.json">data/babel.json</a>.</p></noscript>
-<script type="module" src="babel.js?v=5"></script>
+<noscript><p style="padding:24px">La Figura 1 necesita JavaScript. Los datos están en data/*.json.</p></noscript>
+<script type="module" src="paper.js?v=6"></script>
 </body>
 </html>

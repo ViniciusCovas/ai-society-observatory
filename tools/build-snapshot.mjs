@@ -104,10 +104,12 @@ const endorsers = new Map(); const laws = [];
 for (const t of [...turns].sort((a, b) => Number(a.id) - Number(b.id))) {
   if (t.action_kind !== "endorse") continue;
   const p = proposals.get(String(t.references_turn ?? "")); if (!p || t.speaker_id === p.by) continue;
-  const set = endorsers.get(String(t.references_turn)) ?? new Set();
+  const set = endorsers.get(String(t.references_turn)) ?? new Set(), before = set.size;
   set.add(t.speaker_id); endorsers.set(String(t.references_turn), set);
+  // Se cuenta una promulgación cuando la propuesta CRUZA el quorum (misma regla que scripts/analisis-h4.mjs).
+  if (!(before < quorum && set.size >= quorum)) continue;
   // En cheap_talk la misma cuenta reconstruye la pseudo-ley: mismo endoso, cero fuerza material.
-  if (set.size >= quorum) laws.push({ t: Number(t.tick), q: p.q, by: idx.get(p.by) ?? -1, text: clip(p.text, 200) });
+  laws.push({ t: Number(t.tick), q: p.q, by: idx.get(p.by) ?? -1, text: clip(p.text, 200) });
 }
 
 // Pozo por tick: el nivel tras la última extracción del tick; sin extracciones,
@@ -156,6 +158,15 @@ const dates = Array(T + 1).fill(null);
 for (const a of actions) { const t = Number(a.tick); const d = String(a.created_at).slice(0, 10);
   if (t >= 1 && t <= T && (!dates[t] || d < dates[t])) dates[t] = d; }
 dates[0] = String(exp.started_at).slice(0, 10);
+// H4b del pre-registro: extracciones desde la primera promulgación, comparadas
+// con la cuota promulgada vigente (en cheap_talk, la pseudo-ley). En binding el
+// motor no entrega el exceso: ahí se cuenta la intención de exceder.
+const ordered = [...laws].sort((a, b) => a.t - b.t), draws = [];
+if (ordered.length) for (const e of [...extractions].sort((a, b) => Number(a.id) - Number(b.id))) {
+  const tk = Number(e.tick); if (tk < ordered[0].t) continue;
+  const vig = [...ordered].reverse().find((l) => l.t <= tk); if (!vig) continue;
+  draws.push([tk, idx.get(e.agent_id) ?? -1, Number(e.requested), Number(e.granted), vig.q, Number(e.requested) > vig.q ? 1 : 0]);
+}
 const lastAt = actions.reduce((m, a) => (String(a.created_at) > m ? String(a.created_at) : m), "");
 const total = actions.length, fails = actions.filter((a) => a.decision_status !== "ok").length;
 const out = {
@@ -171,10 +182,10 @@ const out = {
   agents: agents.map((a) => ({
     n: a.name, f: famOf(a.model), m: a.model, tr: J(a.personality)?.trait ?? "", h: holdings.get(a.id) ?? 0,
   })),
-  stock, quota: quotaAt, pquota: endorsedAt, dates, laws: changes, ratifications, ticks,
+  stock, quota: quotaAt, pquota: endorsedAt, dates, laws: changes, enactments: ratifications, draws, h4b: { n: draws.length, v: draws.filter((d) => d[5]).length }, ticks,
 };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out));
-console.log(`${OUT}: tick ${T}, ${agents.length} agentes, ${total} decisiones, ${changes.length} cambios de ley (${ratifications} promulgaciones), ` +
+console.log(`${OUT}: tick ${T}, ${agents.length} agentes, ${total} decisiones, ${changes.length} cambios de ley (${ratifications} promulgaciones), H4b ${draws.filter((d) => d[5]).length}/${draws.length}, ` +
   `pozo reconstruido ${stock[T]} (base: ${out.meta.stock_now}), cuota ${quotaAt[T]} (base: ${out.meta.quota_now}), ` +
   `${(fs.statSync(OUT).size / 1024).toFixed(0)} KB`);

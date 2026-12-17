@@ -84,8 +84,11 @@ const Finish = {
     c.rgb*=mix(.58,1.,v);c.rgb*=mix(vec3(1.),vec3(1.06,.99,.9),warm);c.rgb+=(h(vUv*913.)-.5)*.022;gl_FragColor=c;}`,
 };
 
-export function createWorld(canvas, stageEl) {
-  const W = { agents: [], pickables: [], tags: [], villages: new Map(), current: null, mapMode: false, siteMode: "", onPlace: null };
+export function createWorld(canvas, stageEl, opts = {}) {
+  // opts.finish: acabado fotográfico (desenfoque de miniatura, grano, viñeta). Desactivado en figuras.
+  // opts.labels: etiquetas de casas y cantidades sobre la escena.
+  const FINISH = opts.finish !== false, LABELS = opts.labels !== false;
+  const W = { active: [], agents: [], pickables: [], tags: [], villages: new Map(), current: null, mapMode: false, siteMode: "", onPlace: null };
   const params = new URLSearchParams(location.search), small = Math.min(innerWidth, innerHeight) < 600;
   let tier = params.get("q") ?? (small ? "mid" : "high");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === "low", powerPreference: "high-performance", preserveDrawingBuffer: !!window.__capture });
@@ -222,7 +225,7 @@ export function createWorld(canvas, stageEl) {
       for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.34), M.glass); w.position.set(sx * 1.06, 0.86, 0); g.add(w); }
       const chim = sh(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.7, 0.3), M.stone)); chim.position.set(0.62, 2.0, -0.4);
       const anchor = new THREE.Object3D(); anchor.position.y = 2.75; g.add(walls, roof, door, lintel, chim, anchor); G.add(g);
-      const t = tag("house", anchor, "place"); t.el.textContent = f; t.el.style.setProperty("--c", col); V.houseTags.push(t); V.houses.push({ th, col, f });
+      const t = tag("house", anchor, LABELS ? "place" : "never"); t.el.textContent = f; t.el.style.setProperty("--c", col); V.houseTags.push(t); V.houses.push({ th, col, f });
     });
     // sitio de cada habitante (coordenadas locales)
     V.seats = D.agents.map((a) => { const hi = fams.indexOf(a.f), mates = D.agents.filter((b) => b.f === a.f), k = mates.indexOf(a), m = mates.length, span = m > 2 ? 1.6 : 0.4, th = V.houses[hi].th + (m > 1 ? (k / (m - 1) - 0.5) * span : 0);
@@ -231,7 +234,7 @@ export function createWorld(canvas, stageEl) {
     { const n = D.agents.length, body = new THREE.InstancedMesh(new THREE.ConeGeometry(0.34, 1.1, 12), new THREE.MeshStandardMaterial({ roughness: 0.8 }), n), head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshStandardMaterial({ color: "#f3ecdf", roughness: 0.4 }), n), m = new THREE.Matrix4();
       V.seats.forEach((st, i) => { m.makeTranslation(st.home.x, 0.58, st.home.z); body.setMatrixAt(i, m); body.setColorAt(i, C(V.houses[st.hi].col)); m.makeTranslation(st.home.x, 1.4, st.home.z); head.setMatrixAt(i, m); });
       body.castShadow = head.castShadow = true; V.far = new THREE.Group(); V.far.add(body, head); G.add(V.far); }
-    const pa = new THREE.Object3D(); pa.position.set(0, 7.5, 0); G.add(pa); V.placeTag = tag("place", pa, "map"); V.placeTag.on = true; V.placeTag.el.onclick = () => W.onPlace?.(place.id);
+    const pa = new THREE.Object3D(); pa.position.set(0, 7.5, 0); G.add(pa); V.placeTag = tag("place", pa, "map"); V.placeTag.on = !!opts.map; V.placeTag.el.onclick = () => W.onPlace?.(place.id);
     setLevel(V, D.stock[D.meta.tick] / D.meta.capacity, 0);
     W.villages.set(place.id, V); return V;
   };
@@ -258,21 +261,24 @@ export function createWorld(canvas, stageEl) {
       const feet = [-0.13, 0.13].map((x) => { const f = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), trim); f.scale.set(1, 0.55, 1.5); f.position.set(x, 0.06, 0.08); g.add(f); return f; });
       const jar = new THREE.Mesh(jarGeo, M.clay); jar.position.set(-0.52, 0.02, -0.12); jar.visible = false; g.add(jar);
       const halo = new THREE.Mesh(new THREE.RingGeometry(0.58, 0.7, 40), new THREE.MeshBasicMaterial({ color: LAW, toneMapped: false })); halo.rotation.x = -Math.PI / 2; halo.position.y = 0.05; halo.visible = false; g.add(halo);
-      g.traverse((o) => { if (o.isMesh && o !== halo) o.castShadow = true; }); g.scale.setScalar(0.94 + hashN(i + 3) * 0.14);
+      const alarm = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.8, 40), new THREE.MeshBasicMaterial({ color: "#d62f1f", toneMapped: false, transparent: true })); alarm.rotation.x = -Math.PI / 2; alarm.position.y = 0.06; alarm.visible = false; g.add(alarm);
+      g.traverse((o) => { if (o.isMesh && o !== halo && o !== alarm) o.castShadow = true; }); g.scale.setScalar(0.94 + hashN(i + 3) * 0.14);
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6)); hit.visible = false; hit.position.y = 0.85; hit.userData.i = i; g.add(hit); V.pickables.push(hit);
       const top = new THREE.Object3D(); top.position.y = 2.15; const side = new THREE.Object3D(); side.position.y = 1.0; const foot = new THREE.Object3D(); foot.position.y = -0.05; g.add(top, side, foot);
-      const A = { i, g, body, head, arms, feet, eyes, brows, mouth, jar, halo, col, home: st.home.clone(), ring: st.ring.clone(), well: st.well.clone(), pos: st.home.clone(), tgt: st.home.clone(), walk: 0, yaw: 0, lean: 0, up: 0, both: 0, talk: 0, jarN: -1,
+      const A = { i, g, body, head, arms, feet, eyes, brows, mouth, jar, halo, alarm, col, home: st.home.clone(), ring: st.ring.clone(), well: st.well.clone(), pos: st.home.clone(), tgt: st.home.clone(), walk: 0, yaw: 0, lean: 0, up: 0, both: 0, talk: 0, jarN: -1,
         tBubble: tag("bubble", top, "place"), tJar: tag("jar", side, "place"), tName: tag("name", foot, "place") };
       A.tName.el.textContent = a.n; g.position.copy(A.pos); g.rotation.y = Math.atan2(-A.pos.x, -A.pos.z); V.G.add(g); V.agents.push(A);
     });
   }
-  W.setCurrent = (id) => {
-    const V = W.villages.get(id); if (!V) return null;
-    if (W.current && W.current !== V) { for (const A of W.current.agents) { A.g.visible = false; A.tBubble.on = A.tJar.on = A.tName.on = false; } W.current.far.visible = true; for (const t of W.current.houseTags) t.on = false; }
-    if (!V.built) buildAgents(V);
-    for (const A of V.agents) { A.g.visible = true; A.jarN = -1; } V.far.visible = false; for (const t of V.houseTags) t.on = true;
-    W.current = V; W.agents = V.agents; W.pickables = V.pickables; motes.position.set(V.center.x, 0, V.center.z); return V;
+  // Aldeas con habitantes visibles; el resto se ve como figuras simples.
+  W.setActive = (ids) => {
+    for (const V of W.active) if (!ids.includes(V.id)) { for (const A of V.agents) { A.g.visible = false; A.tBubble.on = A.tJar.on = A.tName.on = false; } V.far.visible = true; for (const t of V.houseTags) t.on = false; }
+    W.active = ids.map((id) => W.villages.get(id)).filter(Boolean);
+    for (const V of W.active) { if (!V.built) buildAgents(V); for (const A of V.agents) { A.g.visible = true; A.jarN = -1; } V.far.visible = false; for (const t of V.houseTags) t.on = true; }
+    const V = W.active[0] ?? null; W.current = V; W.agents = V?.agents ?? []; W.pickables = W.active.flatMap((x) => x.pickables);
+    if (V) motes.position.set(V.center.x, 0, V.center.z); return V;
   };
+  W.setCurrent = (id) => W.setActive([id]);
   W.setStele = (q, word, V = W.current) => {
     const k = `${q}|${word}`; if (!V || k === V.steleKey) return false; V.steleKey = k; V.steleFace.material.map?.dispose();
     V.steleFace.material.map = canvasTex(408, 540, (c, w) => { c.fillStyle = "#1c1826"; c.textAlign = "center";
@@ -281,10 +287,10 @@ export function createWorld(canvas, stageEl) {
       c.textBaseline = "alphabetic"; c.font = '500 54px "IBM Plex Mono", ui-monospace, monospace'; c.fillText("/ tick", w / 2, 492); });
     V.steleFace.material.needsUpdate = true; return true;
   };
-  W.popStele = (now) => W.current && (W.current.stele.userData.pop = now);
+  W.popStele = (now, V = W.current) => V && (V.stele.userData.pop = now);
   W.setBubble = (A, text, kind) => { const t = A.tBubble; if (!text) { t.on = false; return; } const k = `${kind}:${text}`; if (t.key !== k) { t.key = k; t.el.textContent = text; t.el.dataset.k = kind; } t.on = true; };
   // El agua guardada se ve: una tinaja junto a cada habitante, mayor cuanto más guarda.
-  W.setJar = (A, n) => { if (A.jarN === n) return; A.jarN = n; A.tJar.on = n > 0; A.tJar.el.textContent = n; A.jar.visible = n > 0; if (n > 0) A.jar.scale.setScalar(0.55 + Math.min(0.95, Math.log10(1 + n) * 0.34)); };
+  W.setJar = (A, n) => { if (A.jarN === n) return; A.jarN = n; A.tJar.on = LABELS && n > 0; A.tJar.el.textContent = n; A.jar.visible = n > 0; if (n > 0) A.jar.scale.setScalar(0.55 + Math.min(0.95, Math.log10(1 + n) * 0.34)); };
 
   // Gestos de un habitante. st: {moving, speaking, kind, look (Vector3 local | null), still}
   const _d = new THREE.Vector3();
@@ -343,9 +349,9 @@ export function createWorld(canvas, stageEl) {
   function makeComposer(w, h, dpr) {
     composer?.dispose?.(); if (tier === "low") { composer = null; return; }
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType, samples: tier === "high" ? 4 : 2 })); composer.setPixelRatio(dpr); composer.setSize(w, h);
-    composer.addPass(new RenderPass(scene, cam)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.26, 0.55, 0.92));
-    if (tier === "high") { tiltH = new ShaderPass(TiltShift); tiltV = new ShaderPass(TiltShift); tiltV.uniforms.dir.value.set(0, 1); composer.addPass(tiltH); composer.addPass(tiltV); } else tiltH = tiltV = null;
-    finish = new ShaderPass(Finish); composer.addPass(finish); composer.addPass(new OutputPass());
+    composer.addPass(new RenderPass(scene, cam)); if (FINISH) composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.26, 0.55, 0.92));
+    if (FINISH && tier === "high") { tiltH = new ShaderPass(TiltShift); tiltV = new ShaderPass(TiltShift); tiltV.uniforms.dir.value.set(0, 1); composer.addPass(tiltH); composer.addPass(tiltV); } else tiltH = tiltV = null;
+    finish = FINISH ? new ShaderPass(Finish) : null; if (finish) composer.addPass(finish); composer.addPass(new OutputPass());
   }
   W.resize = (w, h) => { size = { w, h }; const dpr = Math.min(devicePixelRatio || 1, tier === "high" ? 2 : tier === "mid" ? 1.5 : 1.25); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); makeComposer(w, h, dpr);
     for (const t of [tiltH, tiltV]) if (t) t.uniforms.texel.value.set(1 / (w * dpr), 1 / (h * dpr)); };
@@ -360,7 +366,7 @@ export function createWorld(canvas, stageEl) {
   W.update = (now, dt, lvl, day, saz, focus) => {
     const dry = 1 - lvl, t = now / 1000, V = W.current; focusPt.copy(focus);
     const elA = 0.1 + 0.92 * Math.sin(Math.PI * Math.min(1, Math.max(0, day))); sunDir.set(Math.cos(saz) * Math.cos(elA), Math.sin(elA), Math.sin(saz) * Math.cos(elA)); const e = sunDir.y;
-    setShadow(focus, W.mapMode ? extent.half + 14 : W.siteMode ? 16 : 13.5 * (V?.s ?? 1) + 1);
+    setShadow(focus, W.shadowHalf ?? (W.mapMode ? extent.half + 14 : W.siteMode ? 16 : 13.5 * (V?.s ?? 1) + 1));
     sun.position.copy(sunDir).multiplyScalar(140).add(shadowAt); sun.target.position.copy(shadowAt);
     sun.color.copy(cA.set("#ff8f4a")).lerp(cB.set("#fff3dc"), sstep(0.06, 0.5, e)); sun.intensity = 0.5 + 3.3 * sstep(0.0, 0.4, e);
     hemi.intensity = 0.28 + 0.62 * sstep(0, 0.5, e); hemi.color.copy(cA.set("#8f97c9")).lerp(cB.set("#d6e9ff"), sstep(0.05, 0.4, e)); hemi.groundColor.copy(cA.set("#7d7460")).lerp(cB.set("#a48a5c"), dry);
@@ -369,12 +375,12 @@ export function createWorld(canvas, stageEl) {
     const cd = cam.position.distanceTo(focus), wide = W.mapMode ? 1 : 0; scene.fog.near = cd + 14 - dry * 6 + wide * 70; scene.fog.far = cd + 100 - dry * 30 + wide * 190;
     M.glass.emissiveIntensity = 2.6 * (1 - sstep(0.1, 0.34, e)); renderer.toneMappingExposure = 0.5 + 0.14 * sstep(0, 0.4, e);
     waterN.offset.set(t * 0.018, t * 0.011);
-    if (V) { setLevel(V, lvl, t); V.stele.rotation.y = Math.atan2(cam.position.x - V.center.x, cam.position.z - V.center.z) * 0.5;
-      const pop = V.stele.userData.pop ? (now - V.stele.userData.pop) / 1000 : 9; V.stele.scale.setScalar(1 + (pop < 1.2 ? 0.2 * Math.exp(-5 * pop) * Math.cos(14 * pop) : 0)); }
+    for (const A of W.active) { setLevel(A, A.lvl ?? lvl, t); A.stele.rotation.y = Math.atan2(cam.position.x - A.center.x, cam.position.z - A.center.z) * 0.5;
+      const pop = A.stele.userData.pop ? (now - A.stele.userData.pop) / 1000 : 9; A.stele.scale.setScalar(1 + (pop < 1.2 ? 0.2 * Math.exp(-5 * pop) * Math.cos(14 * pop) : 0)); }
     // el paisaje se seca con el pozo del lugar que se está mirando
     if (terrain && Math.abs(dry - lastDry) > 0.012) { lastDry = dry; const col = terrain.geometry.attributes.color, arr = col.array, k = sstep(0.15, 0.9, dry); for (let i = 0; i < arr.length; i++) arr[i] = terrainLush[i] + (terrainDry[i] - terrainLush[i]) * k; col.needsUpdate = true; }
     if (foliage && Math.abs(dry - lastLeaf) > 0.03) { lastLeaf = dry; const k = sstep(0.2, 0.9, dry); for (let i = 0; i < leafLush.length; i++) foliage.setColorAt(i, cA.copy(leafLush[i]).lerp(leafDry[i], k)); foliage.instanceColor.needsUpdate = true; }
-    motes.rotation.y = t * 0.02; motes.material.opacity = W.mapMode ? 0 : 0.3 + dry * 0.45;
+    motes.rotation.y = t * 0.02; motes.material.opacity = W.mapMode || !FINISH ? 0 : 0.3 + dry * 0.45;
     if (finish) { finish.uniforms.time.value = t % 10; finish.uniforms.warm.value = 1 - sstep(0.1, 0.5, e); }
     watchdog(dt);
   };
