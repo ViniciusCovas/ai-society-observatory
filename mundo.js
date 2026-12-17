@@ -271,7 +271,7 @@ $("whoClose").onclick = () => { S.sel = -1; $("who").hidden = true; };
 
 // ---------------------------------------------------------------- cámara ---
 const view = { az: 0.2, azNow: 0.2, el: 0.56, dist: 30, cx: 0, cz: 0, to: { el: 0.56, dist: 30, cx: 0, cz: 0 }, userEl: null, drag: null, idleAt: 0, sway: 0, vH: 0.3, hH: 0.3, portrait: false };
-const fit = (r) => (view.portrait ? (r * 1.12) / Math.tan(view.hH) : Math.max((r * 1.14) / Math.tan(view.hH), (r * 0.92) / Math.tan(view.vH)));
+const fit = (r) => (view.portrait ? (r * 0.98) / Math.tan(view.hH) : Math.max((r * 1.14) / Math.tan(view.hH), (r * 0.92) / Math.tan(view.vH)));
 function aim() {   // adónde debe mirar la cámara según el modo
   const t = view.to; view.userEl = null;
   // En vertical el mapa se gira un cuarto de vuelta: el valle es más ancho que alto.
@@ -283,7 +283,8 @@ function aim() {   // adónde debe mirar la cámara según el modo
 function resize() {
   const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height); W.resize(w, h);
   cam.aspect = w / h; view.vH = THREE.MathUtils.degToRad(cam.fov / 2); view.hH = Math.atan(Math.tan(view.vH) * cam.aspect); view.portrait = h > w * 1.1;
-  cam.setViewOffset(w, h, 0, Math.round(h * (view.portrait ? -0.1 : 0.1)), w, h); cam.updateProjectionMatrix(); aim();
+  // En escritorio ancho, la plaza se corre a la derecha para dejar sitio al texto.
+  cam.setViewOffset(w, h, view.portrait || w < 900 ? 0 : -Math.round(w * 0.1), Math.round(h * (view.portrait ? -0.1 : 0.1)), w, h); cam.updateProjectionMatrix(); aim();
 }
 addEventListener("resize", resize);
 canvas.addEventListener("pointerdown", (e) => { view.drag = { x: e.clientX, y: e.clientY, az: view.az, el: view.el, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
@@ -349,5 +350,5 @@ try {
     .then(async () => { labelPlaces(); drawChart(); renderPlace(); if (start !== "babel" && (start === "map" || isSite(start) || placeOf(start))) { await go2(start); if (S.mode === "place" && t0 >= 1 && t0 <= D.meta.tick) setTick(t0, true); } });
 } catch (e) { $("statusText").textContent = L.load_fail; console.error(e); }
 // Para capturas de prueba: avanzar el reloj a mano (window.__capture = true antes de cargar).
-window.babel = { S, setTick, setPlaying, view, go: go2, get whenAll() { return whenAll; }, step: (dt) => frame(performance.now(), dt), ready: true };
+window.babel = { S, W, setTick, setPlaying, view, go: go2, get whenAll() { return whenAll; }, step: (dt) => frame(performance.now(), dt), ready: true };
 if (window.__capture) frame(performance.now(), 0.016); else requestAnimationFrame(loop);

@@ -255,3 +255,14 @@ body[data-mode="map"] .stage::after { content: ""; position: absolute; inset: au
 @media (prefers-reduced-motion: reduce) { .feed li { animation: none; } }
 @media (max-width: 720px) { .feed { top: auto; bottom: 236px; right: 10px; width: 64vw; gap: 4px; } .feed li { font-size: 11.5px; padding: 6px 8px; } .feed li:nth-child(n+3) { display: none; } }
 .readout .gauges, .readout .place-note { text-shadow: 0 1px 8px rgba(0,0,0,.65); }
+/* El texto de la izquierda no compite con la plaza: una sombra lateral suave
+   (escritorio). En el móvil ya hay sombra arriba (.stage::before). */
+@media (min-width: 721px) {
+  .stage::after { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: min(44vw, 560px); pointer-events: none;
+    background: linear-gradient(90deg, rgba(9, 13, 15, 0.62) 0%, rgba(9, 13, 15, 0.38) 55%, rgba(9, 13, 15, 0) 100%); }
+  .place-note { max-width: 30ch; }
+}
+/* Móvil: el bloque de cifras se lee sobre una sombra más firme. */
+@media (max-width: 720px) {
+  .stage::before { height: 52%; background: linear-gradient(to bottom, rgba(9, 13, 15, 0.86) 0%, rgba(9, 13, 15, 0.7) 55%, rgba(9, 13, 15, 0) 100%); }
+}
