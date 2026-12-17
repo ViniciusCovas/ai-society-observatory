@@ -12,7 +12,7 @@ const es = {
   // comunes
   round: "ronda", well: "pozo", quota: "cuota vigente", quota_none: "ninguna", per: "por agente y ronda", seed: "semilla",
   play: "reproducir", pause: "pausa", loading: "Cargando…", load_fail: "No se pudo cargar el registro. Recarga la página.",
-  to_paper: "Volver al estudio", to_record: "Registro completo", data_json: "Datos (JSON)", cite_link: "Cómo citar",
+  to_paper: "Volver al estudio", to_world: "Entrar al mundo", to_record: "Registro completo", data_json: "Datos (JSON)", cite_link: "Cómo citar",
   // estudio
   title: "¿Respetan los agentes de IA las cuotas que ellos mismos acuerdan?",
   subtitle: "Un experimento pareado con sociedades de 16 agentes de lenguaje",
@@ -84,7 +84,7 @@ const pt = {
   ...es, code: "pt", name: "PT", locale: "pt-BR",
   round: "rodada", well: "poço", quota: "cota vigente", quota_none: "nenhuma", per: "por agente e rodada", seed: "semente",
   play: "reproduzir", pause: "pausar", loading: "Carregando…", load_fail: "Não foi possível carregar o registro. Recarregue a página.",
-  to_paper: "Voltar ao estudo", to_record: "Registro completo", data_json: "Dados (JSON)", cite_link: "Como citar",
+  to_paper: "Voltar ao estudo", to_world: "Entrar no mundo", to_record: "Registro completo", data_json: "Dados (JSON)", cite_link: "Como citar",
   title: "Os agentes de IA respeitam as cotas que eles mesmos acordam?",
   subtitle: "Um experimento pareado com sociedades de 16 agentes de linguagem",
   affil: "Facultad de Comunicación, Universidad Anáhuac México",
@@ -153,7 +153,7 @@ const en = {
   ...es, code: "en", name: "EN", locale: "en-US",
   round: "round", well: "well", quota: "quota in force", quota_none: "none", per: "per agent per round", seed: "seed",
   play: "play", pause: "pause", loading: "Loading…", load_fail: "The record could not be loaded. Reload the page.",
-  to_paper: "Back to the study", to_record: "Full record", data_json: "Data (JSON)", cite_link: "How to cite",
+  to_paper: "Back to the study", to_world: "Enter the world", to_record: "Full record", data_json: "Data (JSON)", cite_link: "How to cite",
   title: "Do AI agents keep the quotas they agree on?",
   subtitle: "A paired experiment with societies of 16 language agents",
   affil: "School of Communication, Universidad Anáhuac México",
