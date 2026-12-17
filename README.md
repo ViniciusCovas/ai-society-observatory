@@ -25,7 +25,7 @@ Las cifras de las figuras se calculan de `data/*.json`; ninguna se escribe a man
 
 `diario.yml` commitea cada día, así que el repositorio nunca queda inactivo. GitHub desactiva los workflows programados de un repo público tras 60 días sin actividad; así se apagó el latido el 6 de noviembre de 2026.
 
-El vigía (`tools/estado.mjs`) avisa cuando BABEL debería avanzar y no avanza, cuando el latido está desactivado, cuando la serie semanal no corrió o cuando una corrida queda abierta. Si `SOCIEDADES` está vacía, BABEL figura como en pausa por decisión y no hay alerta.
+El vigía (`tools/estado.mjs`) avisa cuando BABEL debería avanzar y no avanza, cuando el latido está desactivado, cuando la serie quincenal no corrió o cuando una corrida queda abierta. Si `SOCIEDADES` está vacía, BABEL figura como en pausa por decisión y no hay alerta.
 
 ## Desarrollo local
 

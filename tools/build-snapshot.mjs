@@ -76,7 +76,7 @@ const truthy = (v) => v === true || v === "true" || v === "t";
 const exp = (await load("v2_experiments"))[0];
 if (!exp) throw new Error(`no existe la sociedad ${NAME}`);
 expId = exp.id;
-const [agents, state, commonsRows, turns, actions, extractions] = await Promise.all([
+const [agents, state, commonsRows, turns, actionsAll, extractions] = await Promise.all([
   load("v2_agents", "id,name,model,personality,alive", "name"),
   load("v2_agent_state", "agent_id,holdings,last_thought"),
   load("v2_commons", "*", "experiment_id"),
@@ -84,6 +84,8 @@ const [agents, state, commonsRows, turns, actions, extractions] = await Promise.
   load("v2_actions", "agent_id,tick,action_type,payload,inner_thought,success,decision_status,created_at", "created_at"),
   load("v2_extractions", "id,agent_id,tick,requested,granted,stock_after", "id"),
 ]);
+// Motor v2.4: una fila "claimed" es una decisión en curso, todavía sin contenido.
+const actions = actionsAll.filter((a) => a.decision_status !== "claimed");
 const commons = commonsRows[0] ?? {};
 const T = Number(exp.current_tick);
 const quorum = Number(exp.endorse_quorum || 3);

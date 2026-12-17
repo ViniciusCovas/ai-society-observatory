@@ -6,7 +6,7 @@
 //
 // Entorno (lo pone el workflow diario):
 //   SOCIEDADES     valor de la variable del latido; vacío = Babel en pausa por decisión
-//   SERIE_ACTIVA   "true" si la serie semanal debe estar corriendo
+//   SERIE_ACTIVA   "true" si la serie ENTRE (un par cada dos semanas) debe estar corriendo
 //   PERENNE_STATE  estado del workflow del latido según la API de GitHub
 //
 // Uso: node tools/estado.mjs --out data/estado.json --alertas /tmp/alertas.md
@@ -50,15 +50,15 @@ try {
   }
   if (babelDebeCorrer && perenne !== "active") alertas.push(`El workflow del latido está en estado «${perenne}». GitHub lo desactiva tras 60 días sin actividad en el repositorio; reactivarlo desde Actions.`);
 
-  const serie = exps.filter((x) => /^serie-w\d+-/.test(x.name)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const serie = exps.filter((x) => /^serie-[pw]\d+-/.test(x.name)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   if (serie.length) {
     const ult = serie[0];
     estado.serie = { ultima: ult.name, estado: ult.status, ronda: Number(ult.current_tick), creada: ult.created_at, corridas: serie.length };
-    if (serieDebeCorrer && horasDesde(ult.created_at) > 8 * 24) alertas.push(`La serie semanal no crea una sociedad desde hace ${Math.round(horasDesde(ult.created_at) / 24)} días (última: ${ult.name}).`);
-    const colgadas = serie.filter((x) => x.status === "active" && horasDesde(x.created_at) > 24);
-    if (colgadas.length) alertas.push(`Corridas de la serie abiertas hace más de 24 h: ${colgadas.map((x) => x.name).join(", ")}.`);
+    if (serieDebeCorrer && horasDesde(ult.created_at) > 15 * 24) alertas.push(`La serie no crea un par desde hace ${Math.round(horasDesde(ult.created_at) / 24)} días (última: ${ult.name}).`);
+    const colgadas = serie.filter((x) => x.status === "active" && horasDesde(x.created_at) > 48);
+    if (colgadas.length) alertas.push(`Corridas de la serie abiertas hace más de 48 h: ${colgadas.map((x) => x.name).join(", ")}.`);
   } else if (serieDebeCorrer) {
-    alertas.push("La serie semanal está activada pero todavía no hay ninguna corrida.");
+    alertas.push("La serie está activada pero todavía no hay ninguna corrida.");
   }
 
   const permanentes = new Set(["naciones-2.1", "perenne-2.1"]);
