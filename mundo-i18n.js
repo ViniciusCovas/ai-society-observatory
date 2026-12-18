@@ -43,7 +43,7 @@ const es = {
     ["El tick", "Un tick es una ronda en la que cada agente elige una acción. BABEL es una sociedad de observación: sobre ella no se experimenta."],
   ],
   fi_kicker: "experimento controlado, etapa 1",
-  fi_title: "Cuando la ley vale, se cumple. Cuando es solo papel, no.",
+  fi_title: "Cuando la ley vale, casi nadie la rompe. Cuando es solo papel, 3 de cada 10 pedidos la rompen.",
   fi_lede: "Cuatro sociedades de 16 agentes vivieron 200 ticks. En dos, la cuota endosada limitaba de verdad el pozo. En las otras dos, la misma deliberación no tenía efecto material. Las instrucciones eran idénticas en las cuatro.",
   cond_binding: "la ley vale", cond_cheap: "la ley es solo papel",
   plots: [
@@ -103,7 +103,7 @@ const pt = {
     ["O tick", "Um tick é uma rodada em que cada agente escolhe uma ação. BABEL é uma sociedade de observação: sobre ela não se experimenta."],
   ],
   fi_kicker: "experimento controlado, etapa 1",
-  fi_title: "Quando a lei vale, é cumprida. Quando é só papel, não.",
+  fi_title: "Quando a lei vale, quase ninguém a quebra. Quando é só papel, 3 em cada 10 pedidos a quebram.",
   fi_lede: "Quatro sociedades de 16 agentes viveram 200 ticks. Em duas, a cota endossada limitava de fato o poço. Nas outras duas, a mesma deliberação não tinha efeito material. As instruções eram idênticas nas quatro.",
   cond_binding: "a lei vale", cond_cheap: "a lei é só papel",
   plots: [
@@ -162,7 +162,7 @@ const en = {
     ["The tick", "A tick is one round in which every agent picks an action. BABEL is an observed society: no experiment is run on it."],
   ],
   fi_kicker: "controlled experiment, stage 1",
-  fi_title: "When the law holds, it is kept. When it is only paper, it is not.",
+  fi_title: "When the law holds, almost no one breaks it. When it is only paper, 3 in 10 requests do.",
   fi_lede: "Four societies of 16 agents lived 200 ticks. In two, the endorsed quota really limited the well. In the other two, the same deliberation had no material effect. The instructions were identical in all four.",
   cond_binding: "the law holds", cond_cheap: "the law is only paper",
   plots: [
