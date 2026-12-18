@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Registro de las sociedades. AI Society Lab</title>
+<meta name="description" content="Registro completo, ronda a ronda, de las sociedades de agentes de lenguaje del AI Society Lab: cada decisión, cada intervención y el razonamiento declarado.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%2317161c'/></svg>">
+<link rel="stylesheet" href="site.css?v=6">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<header class="top">
+  <a class="lab" href="./">AI Society Lab</a>
+  <a href="./" data-t="to_paper"></a>
+  <div class="langs" id="langs" role="group" aria-label="language"></div>
+</header>
+<main class="paper">
+  <div class="recpick">
+    <h1 data-t="rec_title"></h1>
+    <label><span class="visually" data-t="rec_pick"></span> <select id="soc"></select></label>
+  </div>
+  <p class="recnote" id="note"></p>
+  <p class="recstat" id="stat"></p>
+  <div class="stage rec" id="stage"><canvas id="gl"></canvas></div>
+  <div class="readout">
+    <span><span data-t="round"></span> <b id="tick">—</b> <span id="date"></span></span>
+    <span><span data-t="well"></span> <b id="well">—</b> / <span id="cap"></span></span>
+    <span><span id="lawLabel"></span> <b id="law">—</b></span>
+  </div>
+  <div class="chart" id="chart" role="slider" tabindex="0"><svg id="chartSvg" preserveAspectRatio="none"></svg><div class="playhead" id="playhead"></div></div>
+  <div class="legend"><span><i class="lw"></i><span data-t="lg_well"></span></span><span><i class="ll"></i><span data-t="lg_law"></span></span><span id="twinLg" hidden><i class="lt"></i><span data-t="lg_twin"></span></span></div>
+  <div class="ctrl">
+    <button class="play" id="play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4l14 8-14 8z"/></svg></button>
+    <button class="btn" id="prev">−1</button><button class="btn" id="next">+1</button>
+    <div class="seg" id="speed" role="group"></div>
+    <button class="btn" id="minBtn" data-t="minutes_btn"></button>
+  </div>
+  <div class="said idle" id="said"></div>
+  <div class="who" id="who" hidden><button class="x" id="whoX" aria-label="cerrar">×</button><h3 id="whoName"></h3><p class="meta" id="whoMeta"></p><p class="k" data-t="who_did"></p><p id="whoAct"></p><p class="k" data-t="who_thought"></p><p id="whoTh"></p></div>
+  <p class="recstat" data-t="hint" style="margin-top:12px"></p>
+  <nav class="moments"><h2 data-t="moments"></h2><ul id="moments"></ul></nav>
+</main>
+<dialog class="minutes" id="minutes"><header><h2><span data-t="minutes_title"></span> <span id="minT"></span></h2><p class="note" data-t="minutes_note"></p><button class="x" id="minX" aria-label="cerrar">×</button></header><ol id="minList"></ol></dialog>
+<script type="module" src="registro.js?v=6"></script>
+</body>
+</html>

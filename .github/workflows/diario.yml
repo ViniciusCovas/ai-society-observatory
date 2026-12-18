@@ -1,0 +1,61 @@
+# Rutina diaria del observatorio (solo lectura de la base; no gasta).
+#
+# 1. Reconstruye data/babel.json y data/espejo.json desde la API pública.
+# 2. Escribe data/estado.json: dónde está cada sociedad y si algo falla.
+# 3. Commitea. Como estado.json cambia cada día, el repositorio nunca queda
+#    inactivo: GitHub desactiva los workflows programados de un repo público
+#    tras 60 días sin actividad (así se apagó el latido el 6/11/2026).
+# 4. Si hay alertas, abre o actualiza un issue con la etiqueta «vigia».
+name: diario
+on:
+  schedule:
+    - cron: "40 12 * * *"   # tras el latido de las 12:00 UTC
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  issues: write
+  actions: read
+concurrency:
+  group: diario
+  cancel-in-progress: false
+jobs:
+  diario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: reconstruir la historia
+        continue-on-error: true
+        run: |
+          node tools/build-snapshot.mjs --name naciones-2.1 --out data/babel.json
+          node tools/build-snapshot.mjs --name perenne-2.1 --out data/espejo.json
+      - name: estado del latido
+        id: latido
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "state=$(gh api repos/${{ github.repository }}/actions/workflows/perenne.yml --jq .state || echo desconocido)" >> "$GITHUB_OUTPUT"
+      - name: vigía
+        env:
+          SOCIEDADES: ${{ vars.SOCIEDADES }}
+          SERIE_ACTIVA: ${{ vars.SERIE_ACTIVA }}
+          PERENNE_STATE: ${{ steps.latido.outputs.state }}
+        run: node tools/estado.mjs --out data/estado.json --alertas /tmp/alertas.md
+      - name: commitear
+        run: |
+          git config user.name "diario[bot]"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet && echo "Sin cambios." || { git commit -m "Diario: historia y estado del laboratorio"; git push; }
+      - name: avisar si algo necesita atención
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s /tmp/alertas.md ] || { echo "Sin alertas."; exit 0; }
+          gh label create vigia --color B60205 --description "Alertas del vigía diario" --force
+          n=$(gh issue list --label vigia --state open --json number --jq '.[0].number')
+          cuerpo="$(printf '**%s**\n\n%s' "$(date -u +%F)" "$(cat /tmp/alertas.md)")"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$cuerpo"
+          else gh issue create --title "Vigía: el laboratorio necesita atención" --label vigia --body "$cuerpo"; fi
